@@ -221,7 +221,7 @@ function save_(raw) {
   }
   var who = (EMAIL_RE.test(d.email) ? d.email : d.phone.replace(/\D/g, '')).toLowerCase();
   if (!throttle_('reg_' + who, 3, 3600)) return { ok: false, error: 'You have registered several times this hour. Your earlier registration is saved; WhatsApp us if something is wrong.' };
-  var mailOk = throttle_('reg_mail', 80, 3600); // a flood never blocks saving, it only pauses the emails
+  var mailOk = spareMail_() && throttle_('reg_mail', 30, 86400); // a flood never blocks saving, it only pauses these emails
   if (!/^BHF-\d{6}-[A-Z0-9]{4}$/.test(d.reference)) d.reference = ref_();
 
   var lock = LockService.getScriptLock();
@@ -487,6 +487,10 @@ function loginStart_(raw) {
   var cache = CacheService.getScriptCache();
   if (cache.get('sent_' + ref)) return { ok: true, email_hint: maskEmail_(email), already: true };
   if (!throttle_('login_mail_' + ref, 6, 3600)) return { ok: false, error: 'Several login codes were sent this hour. Use the newest email, or try again later.' };
+  // Approved shops always get codes. New, unapproved shops share a small daily budget and never use the reserve
+  // kept for approved shops, bookings and payments, so fake sign-ups cannot use up the email allowance.
+  if (LISTED_STATUSES.indexOf(String(cell_(shop, 'Status'))) < 0 && !(spareMail_() && throttle_('login_unapproved', 20, 86400)))
+    return { ok: false, error: 'Login codes for new shops are paused for today. You can log in once your business is approved, or WhatsApp us on +679 921 1153.' };
   var code = secureCode_();
   cache.put('code_' + ref, JSON.stringify({ code: code, tries: 0 }), 600);
   cache.put('sent_' + ref, '1', 60);

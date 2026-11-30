@@ -84,7 +84,7 @@ test('spreadsheet formulas typed into forms are neutralised', () => {
 test('only approved businesses are public, and a browser-sent reference cannot reuse an existing one', () => {
   const s = fs.readFileSync('apps-script/Code.gs', 'utf8');
   assert.deepEqual(plain(load().LISTED_STATUSES), ['Approved', 'Shop live']);
-  assert.equal((s.match(/LISTED_STATUSES\.indexOf/g) || []).length, 2, 'mall listings and shop pages both check approval');
+  assert.equal((s.match(/LISTED_STATUSES\.indexOf/g) || []).length, 3, 'mall listings, shop pages and the new-shop login budget check approval');
   assert.match(s, /while \(taken\.indexOf\(d\.reference\) >= 0\) d\.reference = ref_\(\);/);
   assert.doesNotMatch(s, /Math\.random\(\) \* 900000/);
 });
@@ -112,4 +112,13 @@ test('no single visitor can lock everyone out of registering, logging in or repo
   assert.match(s, /throttle_\('reg_' \+ who, 3, 3600\)/);
   assert.match(s, /throttle_\('login_mail_' \+ ref, 6, 3600\)/);
   assert.match(s, /if \(mailOk\) try \{ alertHub_\(d\);/, 'a flood pauses emails but still saves the registration');
+});
+
+test('new unapproved shops cannot use up the email allowance kept for approved shops, bookings and payments', () => {
+  const s = fs.readFileSync('apps-script/Code.gs', 'utf8');
+  assert.match(s, /var mailOk = spareMail_\(\) && throttle_\('reg_mail', 30, 86400\)/);
+  assert.match(s, /LISTED_STATUSES\.indexOf\(String\(cell_\(shop, 'Status'\)\)\) < 0 && !\(spareMail_\(\) && throttle_\('login_unapproved', 20, 86400\)\)/);
+  const c = load();
+  c.MailApp.getRemainingDailyQuota = () => 31; assert.equal(c.spareMail_(), true);
+  c.MailApp.getRemainingDailyQuota = () => 30; assert.equal(c.spareMail_(), false);
 });

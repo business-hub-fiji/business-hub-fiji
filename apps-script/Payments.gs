@@ -28,6 +28,13 @@ function throttle_(key, max, seconds) {
   return true;
 }
 
+/** True while more than MAIL_RESERVE emails are left today. Below that, only approved shops,
+ *  bookings and payments send mail; registrations and new-shop login codes wait. */
+var MAIL_RESERVE = 30;
+function spareMail_() {
+  try { return MailApp.getRemainingDailyQuota() > MAIL_RESERVE; } catch (e) { return true; }
+}
+
 /** Six-digit login code from a secure random UUID, not Math.random. */
 function secureCode_() {
   var hex = Utilities.getUuid().replace(/-/g, '').slice(0, 12);
