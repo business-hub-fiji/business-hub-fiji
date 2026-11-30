@@ -485,6 +485,13 @@ footer a{color:inherit !important}
     });
   });
   syncRole(); syncVia();
+  // Links from a category website template or an invitation: /join?category=Carwash#business
+  var pickedCategory = new URLSearchParams(location.search).get("category");
+  if (pickedCategory && [].some.call($("category").options, function(o){ return o.value === pickedCategory; })) {
+    $("role-business").checked = true; syncRole();
+    $("category").value = pickedCategory;
+    $("category").dispatchEvent(new Event("change", { bubbles: true }));
+  }
   if (location.hash === "#business" || location.hash === "#customer") {
     $(location.hash === "#business" ? "role-business" : "role-customer").checked = true;
     syncRole();
