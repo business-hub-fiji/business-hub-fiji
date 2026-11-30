@@ -37,6 +37,14 @@ function runHealthCheck() {
   });
   var result = healthFindings_(data, new Date());
   try {
+    var perf = ss.getSheetByName(PERFORMANCE_SHEET), dayEnd = new Date(); dayEnd.setHours(0, 0, 0, 0);
+    var dayStart = new Date(dayEnd.getTime() - 86400000);
+    var totals = perf ? performanceDay_(perf.getDataRange().getValues(), dayStart, dayEnd) : [];
+    result.findings.push({ level: 'Info', area: 'Performance', text: totals.length
+      ? 'Yesterday: ' + totals.map(function (t) { return t.business + ' ' + t.payments + ' payment(s), FJD ' + t.amount.toFixed(2); }).join('; ') + '.'
+      : 'No Business desk payments were recorded yesterday.', fix: '' });
+  } catch (err) { console.error('performance summary: ' + err); }
+  try {
     var reminded = sendPlanReminders_();
     if (reminded) result.findings.push({ level: 'Info', area: 'Plans', text: reminded + ' renewal reminder email(s) sent today.', fix: '' });
   } catch (err) { result.findings.push({ level: 'Warning', area: 'Plans', text: 'Renewal reminders could not be sent: ' + String(err.message || err).slice(0, 120), fix: 'Run runHealthCheck from the editor to see the error.' }); }

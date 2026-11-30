@@ -398,6 +398,7 @@ function applyPayment_(pay, row) {
         '.\n\nTo do:\n' + todo + '\n\nShop website: ' + SITE + '/shop/' + slug, { name: SENDER_NAME });
     } catch (err) { console.error('plan alert: ' + err); }
     try { planActiveEmail_(values[r], head, plan, start); } catch (err) { console.error('plan active email: ' + err); }
+    try { upgradeOffer_(pay, shopRef, values[r], head, plan); } catch (err) { console.error('upgrade offer: ' + err); }
     return;
   }
   pay.getRange(row, 12).setValue('Shop reference not found in Registrations');
