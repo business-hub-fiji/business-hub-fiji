@@ -66,6 +66,8 @@ header{background:var(--lagoon);color:var(--lagoon-ink)}
 .search input{flex:1;border:0;background:transparent;font:400 1rem var(--body);color:var(--ink);padding:12px 0;outline:none;min-width:0}
 .search:focus-within{border-color:var(--lagoon)}
 .count{color:var(--muted);font-size:.95rem}
+.area-pick{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.area-pick label{font-weight:600}.area-pick select{font:inherit;padding:10px 12px;border:1.5px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink)}.area-pick .btn{padding:10px 14px}
+.area-note{flex-basis:100%;margin:0;color:var(--muted);font-size:.9rem}.area-note:empty{display:none}
 
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px}
@@ -210,7 +212,9 @@ header{background:linear-gradient(90deg,rgba(9,24,42,.76),rgba(9,24,42,.32)),url
           <span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Search the mall</span>
           <input type="search" id="q" placeholder="Search shops, products, towns…" autocomplete="off">
         </label>
+        <span class="area-pick"><label for="area">Your area</label><select id="area"></select><button type="button" class="btn" id="gps">Use phone GPS</button></span>
         <span class="count" id="count" aria-live="polite"></span>
+        <p class="area-note" id="area-status" aria-live="polite"></p>
       </div>
 
       <div class="spot" id="spot" hidden></div>
@@ -294,6 +298,8 @@ header{background:linear-gradient(90deg,rgba(9,24,42,.76),rgba(9,24,42,.32)),url
   <a class="q-wa" href="https://wa.me/6799211153?text=Bula%20Business%20Hub%20Fiji%21" target="_blank" rel="noopener">WhatsApp us</a>
 </nav>
 
+<script src="/location-filter.js"></script>
+<script src="/location-filter.js"></script>
 <script>
 (function(){
   "use strict";
@@ -323,7 +329,8 @@ header{background:linear-gradient(90deg,rgba(9,24,42,.76),rgba(9,24,42,.32)),url
   }
 
   var $ = function(id){ return document.getElementById(id); };
-  var all = [], current = "All";
+  var all = [], current = "All", area = null;
+  var areaNow = function(){ return area ? area.current() : BHFLocation.ALL; };
   var params = new URLSearchParams(location.search);
   if (params.get("cat")) {
     var pc = params.get("cat");
@@ -406,8 +413,9 @@ header{background:linear-gradient(90deg,rgba(9,24,42,.76),rgba(9,24,42,.32)),url
   }
 
   function renderCats(){
-    var counts = { All: all.length };
-    all.forEach(function(l){
+    var inArea = all.filter(function(l){ return BHFLocation.matches(l.town, areaNow()); });
+    var counts = { All: inArea.length };
+    inArea.forEach(function(l){
       counts[l.category] = (counts[l.category] || 0) + 1;
       var g = "g:" + groupOf(l.category); counts[g] = (counts[g] || 0) + 1;
     });
@@ -528,6 +536,7 @@ header{background:linear-gradient(90deg,rgba(9,24,42,.76),rgba(9,24,42,.32)),url
     var q = $("q").value.trim().toLowerCase();
     var shown = all.filter(function(l){
       if (!matchesCurrent(l)) return false;
+      if (!BHFLocation.matches(l.town, areaNow())) return false;
       if (!q) return true;
       return [l.name, l.category, l.offers, l.town, l.payments].join(" ").toLowerCase().indexOf(q) >= 0;
     });
@@ -556,10 +565,10 @@ header{background:linear-gradient(90deg,rgba(9,24,42,.76),rgba(9,24,42,.32)),url
         state.appendChild(el("p", null, "Shops appear here as soon as they register. Be one of the first."));
       } else {
         state.appendChild(el("h3", null, "No shops match yet"));
-        state.appendChild(el("p", null, q ? "Try a different word, or look in All shops." : "No shops in " + current.replace(/^g:/, "") + " yet. Know one? Tell them to join."));
+        state.appendChild(el("p", null, q ? "Try a different word, or look in All shops." : areaNow() !== BHFLocation.ALL ? "No shops registered in " + areaNow() + (current === "All" ? "" : " under " + current.replace(/^g:/, "")) + " yet. Choose All areas to see the rest of Fiji." : "No shops in " + current.replace(/^g:/, "") + " yet. Know one? Tell them to join."));
         var reset = el("button", "btn", "Show all shops");
         reset.type = "button";
-        reset.addEventListener("click", function(){ $("q").value = ""; current = "All"; history.replaceState(null, "", location.pathname + (ref ? "?welcome=" + ref : "")); renderCats(); renderList(); });
+        reset.addEventListener("click", function(){ $("q").value = ""; current = "All"; if (areaNow() !== BHFLocation.ALL) { $("area").value = BHFLocation.ALL; $("area").dispatchEvent(new Event("change")); } history.replaceState(null, "", location.pathname + (ref ? "?welcome=" + ref : "")); renderCats(); renderList(); });
         state.appendChild(reset);
       }
       var j = el("a", "btn btn-accent", "List my business");
@@ -597,6 +606,7 @@ header{background:linear-gradient(90deg,rgba(9,24,42,.76),rgba(9,24,42,.32)),url
   }
 
   $("q").addEventListener("input", renderList);
+  area = BHFLocation.attach({ select: $("area"), button: $("gps"), status: $("area-status"), onChange: function(){ if (all.length) { renderCats(); renderList(); } } });
   if (params.get("q")) $("q").value = params.get("q").slice(0, 80);
   if (params.get("report")) setTimeout(function(){ openReport(params.get("report").slice(0, 120)); }, 0);
   renderCats();

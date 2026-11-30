@@ -3,32 +3,32 @@ const services = [
   {
     icon: "🏢",
     title: "Business Directory",
-    description: "Discover businesses and services throughout Fiji."
+    description: "Find local businesses across Fiji by category and by town, or let your phone pick your nearest town."
   },
   {
     icon: "🛍️",
-    title: "Online Marketplace",
-    description: "Buy and sell products from local businesses."
+    title: "Online Mall",
+    description: "Browse and compare products and services, then message, call or map the business directly."
   },
   {
-    icon: "🤖",
-    title: "BH AI Assistant",
-    description: "Get intelligent help to start and grow your business."
+    icon: "🌐",
+    title: "Shop Websites",
+    description: "Every registered business gets its own shop website with photos, products and opening hours."
+  },
+  {
+    icon: "📅",
+    title: "Bookings & Enquiries",
+    description: "Customers send booking requests by verified email, and the business owner confirms each one."
   },
   {
     icon: "📈",
-    title: "Business Management",
-    description: "Manage sales, customers, products and orders."
+    title: "Business Desk",
+    description: "Record stock, sales documents and payments from your shop dashboard."
   },
   {
-    icon: "🤝",
-    title: "Investment Network",
-    description: "Connect entrepreneurs, investors and opportunities."
-  },
-  {
-    icon: "👥",
-    title: "Employment Network",
-    description: "Connect employers with people seeking work."
+    icon: "🔎",
+    title: "Local Service Requests",
+    description: "Tell us what you need and where, and we point you to providers in that town."
   }
 ];
 
@@ -93,9 +93,8 @@ export default function Home() {
           lineHeight: 1.8,
           color: "#dce8f5"
         }}>
-          Discover businesses, buy and sell products, grow your
-          enterprise and access intelligent business assistance
-          all in one digital platform.
+          Discover local businesses, compare products and services,
+          send bookings and run your shop, all in one place.
         </p>
         <div style={{
           display: "flex",
@@ -166,9 +165,9 @@ export default function Home() {
           lineHeight:1.8,
           color:"#64748b"
         }}>
-          Business Hub Fiji connects individuals, businesses,
-          customers, investors and communities through one
-          intelligent digital ecosystem.
+          Business Hub Fiji connects customers with local businesses
+          in every town, and gives each business the tools to be
+          found, booked and paid.
         </p>
       </section>
 
@@ -180,8 +179,9 @@ export default function Home() {
         <h2>Become Part of the Network</h2>
         <p>Start building your digital business presence.</p>
         <p style={{color:"#64748b"}}>
-          Registration is free. No sign-up or monthly fees for businesses,
-          just a small commission on sales.
+          Listing in the mall is free, and your shop website is free for
+          the first 2 months. To keep it online after that, or to be
+          featured, choose a plan from $15 a month. See <a href="/plans">Plans</a>.
         </p>
         <div style={{
           display:"flex",
