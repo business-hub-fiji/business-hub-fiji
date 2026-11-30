@@ -98,3 +98,10 @@ test('every Apps Script POST action is either public-by-design or checks a login
   assert.match(b, /session_\(raw\.token\)/);
   assert.match(fs.readFileSync('apps-script/Operations.gs', 'utf8'), /function operations_\(raw\) \{\s*var ref = session_\(raw\.token\);/);
 });
+
+test('public pages never print a phone number as text', () => {
+  for (const f of fs.readdirSync('public').filter(n => /\.(html|js)$/.test(n) && !/^(register|dashboard|manage|bookings|registration)/.test(n))) {
+    const s = fs.readFileSync('public/' + f, 'utf8');
+    assert.doesNotMatch(s, /fact\("Phone/, f + ' prints a phone number');
+  }
+});

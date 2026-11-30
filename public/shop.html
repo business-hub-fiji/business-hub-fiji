@@ -234,7 +234,7 @@ footer{color:var(--muted);font-size:.9rem;padding:0 0 20px}
     fact("Location", s.town);
     if (s.maps) fact("Map", link("Open in Google Maps", s.maps, "", "Shop page Map"));
     fact("Payments", s.payments);
-    if (wa) fact("Phone / WhatsApp", link("+" + wa.replace(/^679/, "679 "), "tel:+" + wa, "", "Shop page Call"));
+    // Phone numbers are never printed on public pages; customers use the WhatsApp and Call buttons.
 
     var prods = res.products || [];
     if (prods.length) {
