@@ -27,6 +27,7 @@ var COLUMNS = [
   ['About', ''], ['Opening hours', ''], ['Shop photos', ''], ['Shop page', '']
 ];
 var STATUSES = ['New', 'Contacted', 'Approved', 'Shop live', 'Declined'];
+var LISTED_STATUSES = ['Approved', 'Shop live']; // only these appear in the mall and on shop pages
 var LISTING = ['Live', 'Hidden'];
 var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -173,6 +174,7 @@ function doPost(e) {
   if (data.action === 'click') return json_(click_(data));
   if (data.action === 'report') return json_(report_(data));
   if (data.action === 'plan') return json_(planRequest_(data));
+  if (data.action === 'plan_receipt') return json_(planReceipt_(data));
   if (data.action === 'login_start') return json_(loginStart_(data));
   if (data.action === 'login_verify') return json_(loginVerify_(data));
   if (data.action === 'logout') { CacheService.getScriptCache().remove('sess_' + cut_(data.token, 64)); return json_({ ok: true }); }
@@ -217,6 +219,7 @@ function save_(raw) {
     ['business_name', 'reg_no', 'category', 'offers', 'google_maps', 'payments', 'commission_understood', 'listing_consent']
       .forEach(function (k) { d[k] = ''; });
   }
+  if (!throttle_('reg', 40, 3600)) return { ok: false, error: 'We are receiving a lot of registrations right now. Please try again in an hour, or WhatsApp us.' };
   if (!/^BHF-\d{6}-[A-Z0-9]{4}$/.test(d.reference)) d.reference = ref_();
 
   var lock = LockService.getScriptLock();
@@ -224,6 +227,9 @@ function save_(raw) {
     return { ok: false, error: 'We are busy right now. Please try again in a minute.' };
   }
   try {
+    var taken = sheet_().getRange(1, col_('Reference'), Math.max(1, sheet_().getLastRow()), 1).getValues()
+      .map(function (x) { return String(x[0]); });
+    while (taken.indexOf(d.reference) >= 0) d.reference = ref_(); // a reference sent by the browser can never claim an existing record
     var row = COLUMNS.map(function (c) {
       if (c[0] === 'Received') return new Date();
       if (c[0] === 'Status') return 'New';
@@ -258,6 +264,7 @@ function book_() {
 function click_(raw) {
   var name = cut_(raw.business, 120), button = cut_(raw.button, 20);
   if (!name || BUTTONS.indexOf(button) < 0) return { ok: false };
+  if (!throttle_('click_' + name + '_' + button, 20, 60) || !throttle_('click_all', 600, 3600)) return { ok: true, limited: true };
   var lock = LockService.getScriptLock();
   try { lock.waitLock(10000); } catch (err) { return { ok: false }; }
   try {
@@ -280,6 +287,7 @@ function report_(raw) {
   };
   if (REPORT_TYPES.indexOf(d.problem) < 0) return { ok: false, error: 'Please choose what the problem is.' };
   if (d.details.length < 5) return { ok: false, error: 'Please tell us a little about what happened.' };
+  if (!throttle_('report_all', 30, 3600)) return { ok: false, error: 'We are receiving a lot of reports right now. Please WhatsApp us instead.' };
   var ref = 'R-' + Utilities.formatDate(new Date(), 'Pacific/Fiji', 'yyMMdd') + '-' + ref_().slice(-4);
   var lock = LockService.getScriptLock();
   try { lock.waitLock(20000); } catch (err) { return { ok: false, error: 'We are busy right now. Please try again in a minute.' }; }
@@ -315,6 +323,7 @@ function planRequest_(raw) {
   var shop = null;
   for (var r = 1; r < values.length; r++) if (String(values[r][iRef]) === shopRef && values[r][iJoin] === 'Business') { shop = values[r]; break; }
   if (!shop) return { ok: false, error: 'We could not find a business with that reference. Check it, or WhatsApp us on +679 ' + PAY_TO + '.' };
+  if (!throttle_('plan_' + shopRef, 5, 3600)) return { ok: false, error: 'You have sent several plan requests this hour. Please WhatsApp us on +679 ' + PAY_TO + '.' };
   var business = String(shop[iBiz]).replace(/^'/, '');
 
   var pay = book_().getSheetByName(PAYMENTS_SHEET);
@@ -346,7 +355,11 @@ function onEdit(e) {
   try {
     var sh = e.range.getSheet();
     if (sh.getName() !== PAYMENTS_SHEET || e.range.getColumn() > 9 || e.range.getLastColumn() < 9) return;
-    for (var row = e.range.getRow(); row <= e.range.getLastRow(); row++) if (row > 1) applyPayment_(sh, row);
+    for (var row = e.range.getRow(); row <= e.range.getLastRow(); row++) {
+      if (row < 2) continue;
+      var problem = applyPayment_(sh, row);
+      if (problem) { sh.getRange(row, 9).setValue('Requested'); sh.getRange(row, 9).setNote(problem); }
+    }
   } catch (err) { console.error('onEdit: ' + err); }
 }
 
@@ -354,6 +367,8 @@ function applyPayment_(pay, row) {
   var v = pay.getRange(row, 1, 1, PAYMENTS_HEAD.length).getValues()[0];
   var status = v[8], applied = v[10];
   if (applied || (status !== 'Paid' && status !== 'Free trial approved')) return;
+  var problem = paymentProblem_(v);
+  if (problem) { pay.getRange(row, 12).setValue(problem); return problem; }
   var shopRef = String(v[2]), plan = String(v[4]) === TRIAL ? 'Vinaka Featured' : String(v[4]), months = Number(v[5]) || 1;
   if (!PLANS[plan]) return;
   var reg = pay.getParent().getSheetByName(SHEET_NAME), values = reg.getDataRange().getValues(), head = values[0].map(String);
@@ -379,6 +394,7 @@ function applyPayment_(pay, row) {
         name + ' (' + shopRef + ') is now on ' + plan + ' until ' + Utilities.formatDate(start, 'Pacific/Fiji', 'd MMM yyyy') +
         '.\n\nTo do:\n' + todo + '\n\nShop website: ' + SITE + '/shop/' + slug, { name: SENDER_NAME });
     } catch (err) { console.error('plan alert: ' + err); }
+    try { planActiveEmail_(values[r], head, plan, start); } catch (err) { console.error('plan active email: ' + err); }
     return;
   }
   pay.getRange(row, 12).setValue('Shop reference not found in Registrations');
@@ -467,7 +483,8 @@ function loginStart_(raw) {
   if (!EMAIL_RE.test(email)) return { ok: false, error: 'There is no email on file for this shop. WhatsApp us on +679 921 1153 and we will add one.' };
   var cache = CacheService.getScriptCache();
   if (cache.get('sent_' + ref)) return { ok: true, email_hint: maskEmail_(email), already: true };
-  var code = String(Math.floor(100000 + Math.random() * 900000));
+  if (!throttle_('login_mail', 60, 3600)) return { ok: false, error: 'Too many login requests right now. Please try again shortly.' };
+  var code = secureCode_();
   cache.put('code_' + ref, JSON.stringify({ code: code, tries: 0 }), 600);
   cache.put('sent_' + ref, '1', 60);
   MailApp.sendEmail(email, 'Your Business Hub Fiji login code: ' + code,
@@ -659,7 +676,7 @@ function publicShop_(slug) {
   for (var r = 1; r < values.length; r++) {
     var v = values[r];
     if (String(v[at('Shop page')]) !== slug) continue;
-    if (v[at('Joining as')] !== 'Business' || String(v[at('Listing')]).trim() !== 'Live' || v[at('Status')] === 'Declined' || v[at('Listing consent')] !== 'Yes') break;
+    if (v[at('Joining as')] !== 'Business' || String(v[at('Listing')]).trim() !== 'Live' || LISTED_STATUSES.indexOf(String(v[at('Status')])) < 0 || v[at('Listing consent')] !== 'Yes') break;
     var tier = tierOf_(String(v[at('Plan')] || ''), v[at('Paid until')]);
     var free = websiteFreeUntil_(v[at('Received')]);
     if (!tier && free && free < new Date()) {
@@ -697,7 +714,7 @@ function listings_() {
     var v = values[r];
     if (String(v[iJoin]) !== 'Business') continue;
     if (String(v[iList]).trim() !== 'Live') continue;
-    if (String(v[iStatus]) === 'Declined') continue;
+    if (LISTED_STATUSES.indexOf(String(v[iStatus])) < 0) continue; // New registrations wait for your approval
     if (iConsent >= 0 && String(v[iConsent]) !== 'Yes') continue;
     var maps = String(v[at('Google Maps')] || '');
     var tier = '', p = String(v[at('Plan')] || ''), until = v[at('Paid until')];
@@ -732,7 +749,7 @@ function sheet_() {
 }
 
 // Stops text like "=..." being run as a spreadsheet formula.
-function safe_(v) { v = v || ''; return /^[=+\-@]/.test(v) ? "'" + v : v; }
+function safe_(v) { v = v || ''; return /^[=+\-@\t\r]/.test(v) ? "'" + v : v; }
 
 function ref_() {
   var ymd = Utilities.formatDate(new Date(), 'Pacific/Fiji', 'yyMMdd');
@@ -753,8 +770,8 @@ function alertHub_(d) {
   MailApp.sendEmail(HUB_EMAIL,
     'New registration ' + d.reference + ' (' + d.joining_as + (d.business_name ? ': ' + d.business_name : '') + ')',
     'A new registration has arrived.\n\n' + summary_(d) + '\n\nIt is saved in the Registrations sheet with Status: New.' +
-    (biz ? '\n\nThis business is now LIVE in the mall. Check its registration number or TIN at ' + REGISTRY_URL +
-      '. To take the listing down, set its Listing cell to Hidden.' : ''),
+    (biz ? '\n\nThis business is NOT public yet. Check its registration number or TIN at ' + REGISTRY_URL +
+      ', then set its Status to Approved to show it in the mall (about a minute later). To refuse it, set Status to Declined.' : ''),
     opts);
 }
 

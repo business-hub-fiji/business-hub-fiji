@@ -26,3 +26,23 @@ Before automated paid transactions: validate payment recipients, settlement, com
 Deploy this reviewed combined commit through the existing main-branch Vercel project. Verify the exact production SHA, public page/category/booking assets and unauthenticated private API rejection after deployment. Retain the previous production deployment for rollback. The Google Version 12 category expansion is backward-compatible with existing labels and does not require reverting for a frontend rollback.
 
 Hosted and production verification results are recorded in the PR/release report; do not infer live behaviour from READY status alone.
+
+# Security and payments review — 1 December 2026 (Fiji)
+
+## Checked and found sound
+- No secrets in the public repository or its history; keys live in Vercel and Apps Script properties.
+- Shop dashboard, photo, product, business desk and booking-admin actions require a login session from an emailed 6-digit code (10 minutes, 5 tries, one email a minute per shop). Customer booking links are checked with a signed key. The recruitment API requires a 32+ character operator token compared in constant time.
+- The registrations spreadsheet and the Drive archive holding data exports are private. The templates folder is link-shared on purpose (the site links to it).
+- Vercel: no runtime errors or warnings in the last 7 days.
+
+## Fixed in this change
+- **Approval before publishing:** new businesses appear in the mall and on shop pages only when Status is Approved or Shop live. Before, any registration was public at once, despite the sign-up screen saying it was awaiting review.
+- **References:** a reference sent by the browser can no longer duplicate an existing record.
+- **Rate limits** (CacheService): registrations, login-code emails, taps, problem reports, plan requests and receipt submissions.
+- **Login codes** come from a secure random UUID instead of Math.random.
+- **Formula injection:** values starting with tab or carriage return are neutralised, as well as = + - @.
+- **Browser policy:** pages may only load scripts, data and images from this site, Google Fonts, the registrations Apps Script, Drive photos and Shopify product images; no framing; HSTS; same-origin opener. Every page was loaded and clicked through in Chromium with zero policy violations.
+- **Payments:** Paid needs a receipt number and the plan's exact amount; Free trial approved only applies to the trial plan. Invalid changes are set back to Requested with a note.
+
+## Limits
+Inline scripts are still allowed (`'unsafe-inline'`), because the pages use them. Apps Script web apps cannot see visitor IP addresses, so rate limits are per shop or site-wide rather than per visitor. BSP QR payments have no automatic confirmation; the owner checks the wallet before setting Paid. This is a code and configuration review, not a penetration test.

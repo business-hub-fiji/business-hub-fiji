@@ -36,6 +36,10 @@ function runHealthCheck() {
     data.tabs[name] = sh ? sh.getDataRange().getValues() : null;
   });
   var result = healthFindings_(data, new Date());
+  try {
+    var reminded = sendPlanReminders_();
+    if (reminded) result.findings.push({ level: 'Info', area: 'Plans', text: reminded + ' renewal reminder email(s) sent today.', fix: '' });
+  } catch (err) { result.findings.push({ level: 'Warning', area: 'Plans', text: 'Renewal reminders could not be sent: ' + String(err.message || err).slice(0, 120), fix: 'Run runHealthCheck from the editor to see the error.' }); }
 
   // Safe repairs, each re-checked against the live sheet before it is applied.
   var reg = ss.getSheetByName(SHEET_NAME), pay = ss.getSheetByName(PAYMENTS_SHEET);
@@ -127,7 +131,10 @@ function healthFindings_(data, now) {
     }
     if (CATEGORY_LIST.indexOf(str(v[R('Category')])) < 0)
       add('Error', 'Registrations', name + ' (row ' + row + '): category "' + str(v[R('Category')]) + '" is not one of the 22 mall categories, so it will not appear under any category.', 'Pick a category from the dropdown list in the registration form or dashboard.');
-    var isLive = str(v[R('Listing')]) === 'Live' && str(v[R('Status')]) !== 'Declined';
+    var listed = typeof LISTED_STATUSES !== 'undefined' ? LISTED_STATUSES : ['Approved', 'Shop live'];
+    if (str(v[R('Status')]) === 'New' || str(v[R('Status')]) === 'Contacted')
+      add('Warning', 'Approvals', name + ' (row ' + row + ') registered and is waiting for approval, so it is not in the mall yet.', 'Check its registration number at ' + REGISTRY_URL + ', then set Status to Approved, or Declined.');
+    var isLive = str(v[R('Listing')]) === 'Live' && listed.indexOf(str(v[R('Status')])) >= 0;
     if (isLive) {
       live++;
       if (str(v[R('Listing consent')]) !== 'Yes') add('Warning', 'Registrations', name + ' is set to Live but "Listing consent" is not Yes, so the mall hides it.', 'Get the owner\'s consent, then set Listing consent to Yes, or set Listing to Hidden.');
@@ -145,9 +152,15 @@ function healthFindings_(data, now) {
     var amount = Number(pv[6]) || 0, shop = shops[shopRef], label = pref + ' (' + (shop ? shop.name : shopRef) + ')';
     if (!shop) { add('Error', 'Payments', label + ': shop reference ' + shopRef + ' does not match any business.', 'Correct the Shop ref, or set the Status to Cancelled.'); continue; }
     if ((status === 'Paid' || status === 'Free trial approved') && !applied) {
-      var pf = add('Warning', 'Payments', label + ' is ' + status + ' but was never applied to the shop\'s plan.', 'This is applied automatically by the health check.');
-      repairs.push({ type: 'applyPayment', row: p + 1, finding: pf });
+      var problem = typeof paymentProblem_ === 'function' ? paymentProblem_(pv) : '';
+      if (problem) add('Warning', 'Payments', label + ' is ' + status + ' but cannot be applied: ' + problem, 'Fix the row, then set the Status again.');
+      else {
+        var pf = add('Warning', 'Payments', label + ' is ' + status + ' but was never applied to the shop\'s plan.', 'This is applied automatically by the health check.');
+        repairs.push({ type: 'applyPayment', row: p + 1, finding: pf });
+      }
     }
+    if (status === 'Requested' && str(pv[9]))
+      add('Warning', 'Payments', label + ': the business sent receipt ' + str(pv[9]) + ' for FJD ' + amount + '.', 'Check the BSP wallet. If the money is there, set Status to Paid; if not, set Cancelled and contact them.');
     if (status === 'Free trial approved') {
       if (trials[shopRef]) add('Warning', 'Payments', label + ' is the second free trial approved for this shop (first: ' + trials[shopRef] + ').', 'Only the first month is free. If they paid, change this row to Paid and fill in the M-PAiSA receipt no.; otherwise set it to Cancelled.');
       else trials[shopRef] = pref;

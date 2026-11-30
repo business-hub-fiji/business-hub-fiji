@@ -5,7 +5,7 @@ const vm = require('node:vm');
 
 function load() {
   const ctx = vm.createContext({ console });
-  for (const f of ['Code.gs', 'HealthCheck.gs']) vm.runInContext(fs.readFileSync('apps-script/' + f, 'utf8'), ctx, { filename: f });
+  for (const f of ['Code.gs', 'Payments.gs', 'HealthCheck.gs']) vm.runInContext(fs.readFileSync('apps-script/' + f, 'utf8'), ctx, { filename: f });
   return ctx;
 }
 const NOW = new Date('2026-12-01T06:00:00+12:00');
@@ -57,7 +57,7 @@ test('second free trial and charged trial are flagged; unapplied approvals are q
   const ctx = load(), b = base(ctx);
   b.data.tabs.Payments.push(['P-1', NOW, 'BHF-A', 'Alpha', ctx.TRIAL, 1, 0, '1', 'Free trial approved', '', new Date('2026-11-27'), '']);
   b.data.tabs.Payments.push(['P-2', NOW, 'BHF-A', 'Alpha', 'Vinaka Featured', 1, 15, '1', 'Free trial approved', '', new Date('2026-11-27'), '']);
-  b.data.tabs.Payments.push(['P-3', NOW, 'BHF-A', 'Alpha', 'Vinaka Featured', 1, 15, '1', 'Paid', 'R9', '', '']);
+  b.data.tabs.Payments.push(['P-3', NOW, 'BHF-A', 'Alpha', 'Vinaka Featured', 1, 15, '1', 'Paid', 'R9999', '', '']);
   const r = ctx.healthFindings_(b.data, NOW), t = texts(r).join('\n');
   assert.match(t, /P-2 .* second free trial/);
   assert.match(t, /P-2 .* asks for FJD 15 but is marked Free trial approved/);
