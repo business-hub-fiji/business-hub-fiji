@@ -219,7 +219,9 @@ function save_(raw) {
     ['business_name', 'reg_no', 'category', 'offers', 'google_maps', 'payments', 'commission_understood', 'listing_consent']
       .forEach(function (k) { d[k] = ''; });
   }
-  if (!throttle_('reg', 40, 3600)) return { ok: false, error: 'We are receiving a lot of registrations right now. Please try again in an hour, or WhatsApp us.' };
+  var who = (EMAIL_RE.test(d.email) ? d.email : d.phone.replace(/\D/g, '')).toLowerCase();
+  if (!throttle_('reg_' + who, 3, 3600)) return { ok: false, error: 'You have registered several times this hour. Your earlier registration is saved; WhatsApp us if something is wrong.' };
+  var mailOk = throttle_('reg_mail', 80, 3600); // a flood never blocks saving, it only pauses the emails
   if (!/^BHF-\d{6}-[A-Z0-9]{4}$/.test(d.reference)) d.reference = ref_();
 
   var lock = LockService.getScriptLock();
@@ -246,8 +248,8 @@ function save_(raw) {
     lock.releaseLock();
   }
 
-  try { alertHub_(d); } catch (err) { console.error('Hub alert failed: ' + err); }
-  if (SEND_CONFIRMATION && EMAIL_RE.test(d.email)) {
+  if (mailOk) try { alertHub_(d); } catch (err) { console.error('Hub alert failed: ' + err); }
+  if (mailOk && SEND_CONFIRMATION && EMAIL_RE.test(d.email)) {
     try { confirm_(d, isBiz); } catch (err) { console.error('Confirmation failed: ' + err); }
   }
   return { ok: true, reference: d.reference, listed: isBiz };
@@ -264,7 +266,7 @@ function book_() {
 function click_(raw) {
   var name = cut_(raw.business, 120), button = cut_(raw.button, 20);
   if (!name || BUTTONS.indexOf(button) < 0) return { ok: false };
-  if (!throttle_('click_' + name + '_' + button, 20, 60) || !throttle_('click_all', 600, 3600)) return { ok: true, limited: true };
+  if (!throttle_('click_' + name + '_' + button, 20, 60)) return { ok: true, limited: true };
   var lock = LockService.getScriptLock();
   try { lock.waitLock(10000); } catch (err) { return { ok: false }; }
   try {
@@ -287,7 +289,8 @@ function report_(raw) {
   };
   if (REPORT_TYPES.indexOf(d.problem) < 0) return { ok: false, error: 'Please choose what the problem is.' };
   if (d.details.length < 5) return { ok: false, error: 'Please tell us a little about what happened.' };
-  if (!throttle_('report_all', 30, 3600)) return { ok: false, error: 'We are receiving a lot of reports right now. Please WhatsApp us instead.' };
+  if (!throttle_('report_' + d.business + '_' + d.contact, 3, 3600)) return { ok: false, error: 'You have already reported this. We will look into it.' };
+  var reportMailOk = throttle_('report_mail', 30, 3600);
   var ref = 'R-' + Utilities.formatDate(new Date(), 'Pacific/Fiji', 'yyMMdd') + '-' + ref_().slice(-4);
   var lock = LockService.getScriptLock();
   try { lock.waitLock(20000); } catch (err) { return { ok: false, error: 'We are busy right now. Please try again in a minute.' }; }
@@ -296,7 +299,7 @@ function report_(raw) {
     if (!sh) return { ok: false, error: 'Reports are not set up yet.' };
     sh.appendRow([ref, new Date(), safe_(d.business), d.problem, safe_(d.details), safe_(d.name), safe_(d.contact), 'New']);
   } finally { lock.releaseLock(); }
-  try {
+  if (reportMailOk) try {
     var opts = { name: SENDER_NAME };
     if (EMAIL_RE.test(d.contact)) opts.replyTo = d.contact;
     MailApp.sendEmail(HUB_EMAIL, 'Problem report ' + ref + ': ' + d.business,
@@ -483,7 +486,7 @@ function loginStart_(raw) {
   if (!EMAIL_RE.test(email)) return { ok: false, error: 'There is no email on file for this shop. WhatsApp us on +679 921 1153 and we will add one.' };
   var cache = CacheService.getScriptCache();
   if (cache.get('sent_' + ref)) return { ok: true, email_hint: maskEmail_(email), already: true };
-  if (!throttle_('login_mail', 60, 3600)) return { ok: false, error: 'Too many login requests right now. Please try again shortly.' };
+  if (!throttle_('login_mail_' + ref, 6, 3600)) return { ok: false, error: 'Several login codes were sent this hour. Use the newest email, or try again later.' };
   var code = secureCode_();
   cache.put('code_' + ref, JSON.stringify({ code: code, tries: 0 }), 600);
   cache.put('sent_' + ref, '1', 60);

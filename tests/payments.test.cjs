@@ -105,3 +105,11 @@ test('public pages never print a phone number as text', () => {
     assert.doesNotMatch(s, /fact\("Phone/, f + ' prints a phone number');
   }
 });
+
+test('no single visitor can lock everyone out of registering, logging in or reporting', () => {
+  const s = fs.readFileSync('apps-script/Code.gs', 'utf8');
+  assert.doesNotMatch(s, /throttle_\('(reg|login_mail|report_all|click_all)'/, 'site-wide caps must not block requests');
+  assert.match(s, /throttle_\('reg_' \+ who, 3, 3600\)/);
+  assert.match(s, /throttle_\('login_mail_' \+ ref, 6, 3600\)/);
+  assert.match(s, /if \(mailOk\) try \{ alertHub_\(d\);/, 'a flood pauses emails but still saves the registration');
+});
