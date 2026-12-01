@@ -1,6 +1,7 @@
 /* Business Hub Fiji - Vercel Web Analytics (visitor counts only).
  * Loaded on public pages. Before anything is sent, the address is cut back to the page path:
  * query strings (?welcome=BHF-..., ?ref=..., booking tokens) and #fragments never leave the device.
+ * The site-wide Referrer-Policy (strict-origin, next.config.mjs) stops page addresses leaking as referrers.
  * Private and admin pages are never counted, even if this file is added to them by mistake. */
 (function () {
   'use strict';
@@ -13,6 +14,10 @@
       url.search = '';
       url.hash = '';
       event.url = url.toString();
+      // The page someone came from can carry the same private details, so keep only its origin.
+      if (event.referrer) {
+        try { event.referrer = new URL(event.referrer).origin + '/'; } catch (e) { event.referrer = ''; }
+      }
       return event;
     } catch (e) {
       return null;

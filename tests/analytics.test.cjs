@@ -8,7 +8,7 @@ function load() {
   const ctx = { URL, window: {}, document: { createElement: () => ({}), head: { appendChild: (s) => appended.push(s) } } };
   vm.runInNewContext(fs.readFileSync('public/analytics.js', 'utf8'), ctx);
   const hook = ctx.window.vaq.find((a) => a[0] === 'beforeSend')[1];
-  return { send: (url) => { const e = hook({ type: 'pageview', url }); return e && e.url; }, appended };
+  return { hook, send: (url) => { const e = hook({ type: 'pageview', url }); return e && e.url; }, appended };
 }
 
 test('analytics loads the Vercel script once', () => {
@@ -38,4 +38,16 @@ test('only public pages include the analytics script', () => {
     const has = fs.readFileSync('public/' + f, 'utf8').includes('src="/analytics.js"');
     assert.equal(has, pub.includes(f.replace('.html', '')), f);
   }
+});
+
+test('the page a visitor came from is cut back to the site origin', () => {
+  const { hook } = load();
+  const e = hook({ type: 'pageview', url: 'https://business-hub-fiji.vercel.app/', referrer: 'https://business-hub-fiji.vercel.app/dashboard?ref=BHF-123456-AB12' });
+  assert.equal(e.url, 'https://business-hub-fiji.vercel.app/');
+  assert.equal(e.referrer, 'https://business-hub-fiji.vercel.app/');
+});
+
+test('browsers only ever send the site origin as the referrer', () => {
+  const cfg = fs.readFileSync('next.config.mjs', 'utf8');
+  assert.match(cfg, /key: 'Referrer-Policy', value: 'strict-origin' }/);
 });
