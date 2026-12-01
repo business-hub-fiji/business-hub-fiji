@@ -41,7 +41,7 @@ function runHealthCheck() {
     var dayStart = new Date(dayEnd.getTime() - 86400000);
     var totals = perf ? performanceDay_(perf.getDataRange().getValues(), dayStart, dayEnd) : [];
     result.findings.push({ level: 'Info', area: 'Performance', text: totals.length
-      ? 'Yesterday: ' + totals.map(function (t) { return t.business + ' ' + t.payments + ' payment(s), FJD ' + t.amount.toFixed(2); }).join('; ') + '.'
+      ? 'Yesterday: ' + totals.map(function (t) { return t.business + (t.ref ? ' (' + t.ref + ')' : '') + ' ' + t.payments + ' payment(s), FJD ' + t.amount.toFixed(2); }).join('; ') + '.'
       : 'No Business desk payments were recorded yesterday.', fix: '' });
   } catch (err) { console.error('performance summary: ' + err); }
   try {

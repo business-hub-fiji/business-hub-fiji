@@ -57,8 +57,10 @@ function performanceDay_(rows, dayStart, dayEnd) {
   for (var i = 1; i < (rows || []).length; i++) {
     var r = rows[i], t = r[0];
     if (Object.prototype.toString.call(t) !== '[object Date]' || t < dayStart || t >= dayEnd) continue;
-    var k = String(r[2] || r[1]);
-    by[k] = by[k] || { business: k, payments: 0, amount: 0 };
+    // Group by shop reference: two shops can share a business name but never a reference.
+    var ref = String(r[1] || ''), name = String(r[2] || '');
+    var k = ref || 'name:' + name;
+    by[k] = by[k] || { ref: ref, business: name || ref, payments: 0, amount: 0 };
     if (r[3] === 'Payment received') by[k].payments++;
     by[k].amount = Math.round((by[k].amount + Number(r[5] || 0)) * 100) / 100;
   }

@@ -38,7 +38,15 @@ test('yesterday totals are grouped per business, largest first', () => {
   const d = (h) => new Date(2026, 10, 30, h);
   const rows = [c.PERFORMANCE_HEAD, [d(9), 'BHF-A', 'Alpha', 'Payment received', 'BHF-00001', 40, 'Cash'], [d(10), 'BHF-B', 'Bravo', 'Payment received', 'BHF-00001', 120, 'M-PAiSA'], [d(11), 'BHF-A', 'Alpha', 'Payment received', 'BHF-00002', 15.5, 'Cash'], [new Date(2026, 11, 1, 1), 'BHF-A', 'Alpha', 'Payment received', 'x', 999, 'Cash']];
   const t = plain(c.performanceDay_(rows, new Date(2026, 10, 30), new Date(2026, 11, 1)));
-  assert.deepEqual(t, [{ business: 'Bravo', payments: 1, amount: 120 }, { business: 'Alpha', payments: 2, amount: 55.5 }]);
+  assert.deepEqual(t, [{ ref: 'BHF-B', business: 'Bravo', payments: 1, amount: 120 }, { ref: 'BHF-A', business: 'Alpha', payments: 2, amount: 55.5 }]);
+});
+
+test('two shops with the same business name keep separate daily totals', () => {
+  const c = load();
+  const d = (h) => new Date(2026, 10, 30, h);
+  const rows = [c.PERFORMANCE_HEAD, [d(9), 'BHF-A', 'Island Hardware', 'Payment received', 'BHF-00001', 40, 'Cash'], [d(10), 'BHF-C', 'Island Hardware', 'Payment received', 'BHF-00001', 25, 'M-PAiSA']];
+  const t = plain(c.performanceDay_(rows, new Date(2026, 10, 30), new Date(2026, 11, 1)));
+  assert.deepEqual(t, [{ ref: 'BHF-A', business: 'Island Hardware', payments: 1, amount: 40 }, { ref: 'BHF-C', business: 'Island Hardware', payments: 1, amount: 25 }]);
 });
 
 test('the 5th paid subscription payment invites the business to Tabua Premium, once', () => {
