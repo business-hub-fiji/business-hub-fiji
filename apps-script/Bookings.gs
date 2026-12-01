@@ -2,7 +2,19 @@
 function bookingCapabilities_(){return {ok:true,enabled:PropertiesService.getScriptProperties().getProperty('BHF_BOOKING_ENABLED')==='1',mode:'owner-confirmed-email',timezone:'Pacific/Fiji'};}
 function bookingBook_(){var id=PropertiesService.getScriptProperties().getProperty('BHF_BOOKING_BOOK');if(!id)throw Error('Booking storage needs setup.');return SpreadsheetApp.openById(id).getSheetByName('Booking records');}
 function bookingRows_(){var sh=bookingBook_(),v=sh.getDataRange().getValues();return {sheet:sh,rows:v.slice(1).map(function(r,i){return {row:i+2,ref:String(r[0]),state:JSON.parse(Utilities.newBlob(Utilities.base64Decode(r.slice(1).join(''))).getDataAsString())};})};}
-function bookingWrite_(sh,row,ref,state){var encoded=Utilities.base64Encode(JSON.stringify(state)),chunks=encoded.match(/.{1,40000}/g)||[''];if(chunks.length>100)throw Error('Booking storage is full. Contact support.');var width=Math.max(chunks.length,sh.getLastColumn()-1);if(width+1>sh.getMaxColumns())sh.insertColumnsAfter(sh.getMaxColumns(),width+1-sh.getMaxColumns());while(chunks.length<width)chunks.push('');if(row)sh.getRange(row,2,1,width).setValues([chunks]);else sh.appendRow([ref].concat(chunks));}
+var BOOKING_MAIL_ERROR_='Email acceptance is uncertain. Check the mailbox before any manual resend.';
+/** Producer writes reserve the worst-case UTF-8/base64 size of all pending mail transitions.
+ * Worker writes consume that space; legacy full rows remain isolated by the tenant catch. */
+function bookingWrite_(sh,row,ref,state,reserveTransitions){
+ var encoded=Utilities.base64Encode(JSON.stringify(state));
+ if(reserveTransitions!==false){
+  var reserved=JSON.parse(JSON.stringify(state));reserved.bookings.forEach(function(b){b.events.forEach(function(e){
+   if(e.state==='queued'||e.state==='sending'){e.state='uncertain';e.claimed='2000-01-01T00:00:00.000Z';e.sentAt='2000-01-01T00:00:00.000Z';e.error=BOOKING_MAIL_ERROR_;}
+  });});
+  if(Utilities.base64Encode(JSON.stringify(reserved)).length>4000000)throw Error('Booking storage is full. Contact support.');
+ }
+ var chunks=encoded.match(/.{1,40000}/g)||[''];if(chunks.length>100)throw Error('Booking storage is full. Contact support.');var width=Math.max(chunks.length,sh.getLastColumn()-1);if(width+1>sh.getMaxColumns())sh.insertColumnsAfter(sh.getMaxColumns(),width+1-sh.getMaxColumns());while(chunks.length<width)chunks.push('');if(row)sh.getRange(row,2,1,width).setValues([chunks]);else sh.appendRow([ref].concat(chunks));
+}
 function bookingKey_(b,ref){var secret=PropertiesService.getScriptProperties().getProperty('BHF_BOOKING_SECRET');if(!secret)throw Error('Booking security needs setup.');return Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(b.id+'|'+ref+'|'+b.nonce,secret)).replace(/=+$/,'');}
 function bookingEqual_(a,b){a=String(a||'');b=String(b||'');var diff=a.length^b.length;for(var i=0;i<Math.max(a.length,b.length);i++)diff|=(a.charCodeAt(i)||0)^(b.charCodeAt(i)||0);return diff===0;}
 function bookingFiji_(date,time){var value=String(date||'')+' '+String(time||'');if(!/^\d{4}-\d{2}-\d{2} ([01]\d|2[0-3]):[0-5]\d$/.test(value))throw Error('Choose valid Fiji dates and times.');var d=Utilities.parseDate(value,'Pacific/Fiji','yyyy-MM-dd HH:mm');if(Utilities.formatDate(d,'Pacific/Fiji','yyyy-MM-dd HH:mm')!==value)throw Error('Choose a valid calendar date.');return d.toISOString();}
@@ -47,12 +59,17 @@ function bookingMail_(b,e,ref,shop){
 /** Emails are sent once to MailApp; an uncertain send is never automatically retried. */
 function processBookingEmails(){
  if(!bookingCapabilities_().enabled)return;var lock=LockService.getScriptLock();if(!lock.tryLock(1000))return;
- try{var data=bookingRows_(),now=new Date().toISOString(),sent=0;data.rows.forEach(function(entry){var shop=findShop_(entry.ref);if(!shop)return;entry.state.bookings.forEach(function(b){
+ try{var data=bookingRows_(),now=new Date().toISOString(),sent=0;data.rows.forEach(function(entry){try{var shop=findShop_(entry.ref);if(!shop)return;entry.state.bookings.forEach(function(b){
   b.events.forEach(function(e){if(e.state==='sending'&&Date.parse(now)-Date.parse(e.claimed)>600000)e.state='uncertain';if(e.state==='queued'&&e.kind!=='cancellation'&&b.start<=now)e.state='expired';});
   BookingCore.due(b,now).forEach(function(e){if(sent>=20||MailApp.getRemainingDailyQuota()<1)return;
-   e.state='sending';e.claimed=now;bookingWrite_(data.sheet,entry.row,entry.ref,entry.state);
-   try{bookingMail_(b,e,entry.ref,shop);e.state='sent';e.sentAt=new Date().toISOString();}catch(err){e.state='uncertain';e.error='Email acceptance is uncertain. Check the mailbox before any manual resend.';}sent++;bookingWrite_(data.sheet,entry.row,entry.ref,entry.state);
+   e.state='sending';e.claimed=now;bookingWrite_(data.sheet,entry.row,entry.ref,entry.state,false);
+   try{bookingMail_(b,e,entry.ref,shop);e.state='sent';e.sentAt=new Date().toISOString();}catch(err){e.state='uncertain';e.error=BOOKING_MAIL_ERROR_;}sent++;bookingWrite_(data.sheet,entry.row,entry.ref,entry.state,false);
   });
- });bookingWrite_(data.sheet,entry.row,entry.ref,entry.state);});
+ });bookingWrite_(data.sheet,entry.row,entry.ref,entry.state,false);
+ }catch(err){
+  // Do not send after a failed claim, or retry a persisted sending/uncertain job.
+  // Avoid logging exceptions, which can contain private booking data.
+  console.error('Booking email processing failed for storage row '+entry.row+'. Check booking storage before manual recovery.');
+ }});
  }finally{lock.releaseLock();}
 }
