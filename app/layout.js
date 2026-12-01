@@ -34,7 +34,7 @@ const btn = {
 export default function RootLayout({ children }) {
   return (
     <html lang="en">
-      <head><link rel="stylesheet" href="/site-background.css" /></head>
+      <head><link rel="stylesheet" href="/site-background.css" /><script defer src="/analytics.js"></script></head>
       <body style={{
         margin: 0,
         fontFamily: "Arial, sans-serif",
