@@ -12,6 +12,11 @@ The live Apps Script has edits beyond GitHub. Never replace all of Code.gs.
 4. Update the existing web-app deployment to a new version, preserving its URL, execution identity and existing access settings.
 5. Verify the public booking_capabilities response, owner-login failure handling and trigger presence. Deploy the frontend after backend validation. The frontend hides writable controls if activation is absent.
 
+## Updating booking security fixes
+Update both booking source files in the existing Apps Script project and publish a new version of its existing web-app deployment, preserving live edits elsewhere. Merging this repository or deploying Vercel alone does not update Apps Script or its mail trigger code. No new trigger or secret is needed.
+
+Producer writes now reserve encoded storage for all pending email state transitions; replay signatures retain only bounded booking fields. Existing padded replay signatures remain readable. Legacy full rows may still fail and require operator repair, but the worker logs the failed storage row without customer details and continues with later businesses. Before any manual resend, inspect persisted job state and the mailbox: `sending` and `uncertain` jobs are never automatically retried.
+
 ## Data and email behaviour
 - Owner access reuses existing email-code login and scopes every operation to its business reference.
 - Customer links are signed with an HMAC secret. The link token lives in a URL fragment and is sent only in the booking POST body. It grants access to that booking, so recipients must keep it private. A link lookup reveals no customer email/name. Email verification requires an explicit POST and consent; visiting the link is not verification.
