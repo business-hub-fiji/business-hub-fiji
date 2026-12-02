@@ -23,6 +23,9 @@ function operations_(raw) {
       var serialized = JSON.stringify(outcome.state);
       if (row) sh.getRange(row, 2).setValue(serialized);
       else sh.appendRow([ref, serialized]);
+      // Business Hub is told about every payment and void, for performance-based upgrades and commission.
+      try { recordPerformance_(ss, ref, plain_(cell_(shop, 'Business name')), perfEvents_(state, outcome.state)); }
+      catch (perfErr) { console.error('performance: ' + perfErr); }
     }
     outcome.result.business = plain_(cell_(shop, 'Business name'));
     outcome.result.catalog = catalog.map(function (p) { return { id: p.id, name: p.name, price: p.price }; });

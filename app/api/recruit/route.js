@@ -14,9 +14,9 @@ export async function POST(req){
   if(data.action==='status')return reply({storage:!!(process.env.RECRUIT_STORE_URL&&process.env.RECRUIT_STORE_SECRET),discovery:!!process.env.GOOGLE_PLACES_API_KEY,ai:!!(process.env.OPENAI_API_KEY&&process.env.RECRUIT_AI_MODEL)});
   if(data.action==='discover'){
    if(!process.env.GOOGLE_PLACES_API_KEY)throw Error('Google Places connection needs setup. Manual prospect entry is available.');
-   const area=String(data.area||'').trim().slice(0,120),type=String(data.type||'').trim().slice(0,100);if(!area||!type)throw Error('Enter an area and business type.');
-   const result=await jsonFetch('https://places.googleapis.com/v1/places:searchText',{method:'POST',headers:{'Content-Type':'application/json','X-Goog-Api-Key':process.env.GOOGLE_PLACES_API_KEY,'X-Goog-FieldMask':'places.id,places.displayName,places.formattedAddress,places.websiteUri,places.googleMapsUri,places.attributions,nextPageToken'},body:JSON.stringify({textQuery:type+' in '+area+', Fiji',pageSize:10,...(data.pageToken?{pageToken:String(data.pageToken).slice(0,3000)}:{})})});
-   return reply({places:result.places||[],pageToken:result.nextPageToken||''});
+   const area=String(data.area||'').trim().slice(0,120),type=String(data.type||'').trim().slice(0,100);if(!area||!type)throw Error('Enter an area and business type.');const onlyNoWebsite=data.noWebsiteOnly!==false;
+   const result=await jsonFetch('https://places.googleapis.com/v1/places:searchText',{method:'POST',headers:{'Content-Type':'application/json','X-Goog-Api-Key':process.env.GOOGLE_PLACES_API_KEY,'X-Goog-FieldMask':'places.id,places.displayName,places.formattedAddress,places.websiteUri,places.googleMapsUri,places.nationalPhoneNumber,places.internationalPhoneNumber,places.attributions,nextPageToken'},body:JSON.stringify({textQuery:type+' in '+area+', Fiji',pageSize:10,...(data.pageToken?{pageToken:String(data.pageToken).slice(0,3000)}:{})})});
+   const shown=onlyNoWebsite?core.withoutWebsite(result.places):{places:result.places||[],hidden:0};return reply({places:shown.places,hiddenWithWebsite:shown.hidden,pageToken:result.nextPageToken||''});
   }
   if(data.action==='draft'){
    const p=core.validate(data.prospect);if(p.stage==='Declined')throw Error('This business declined. Do not prepare further outreach.');
