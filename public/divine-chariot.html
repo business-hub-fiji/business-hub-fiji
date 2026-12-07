@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Divine Chariot Online Taxi · Business Hub Fiji</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f5f3;color:#17352e;font:16px system-ui}header{background:#143d34;color:white;padding:26px clamp(18px,6vw,80px)}header p{margin:0}h1{margin:8px 0}main{max-width:950px;margin:auto;padding:20px}.panel,article{background:white;border:1px solid #c5d6cf;border-radius:14px;padding:18px;margin:12px 0}button,select{min-height:44px;padding:8px 12px;border:1px solid #678478;border-radius:8px;font:inherit;background:white;color:inherit}button{cursor:pointer}button[aria-pressed=true]{background:#143d34;color:white}.tag{background:#dbefe7;padding:4px 8px;border-radius:5px;display:inline-block}label{display:block;margin-bottom:8px}small{display:block;margin-top:8px}h2,h3{margin-top:0} [hidden]{display:none!important}
+#results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}#results article{margin:0}#showMore{margin-top:12px}@media(max-width:560px){#results{grid-template-columns:1fr}}</style>
+<header><img src="/divine-chariot-logo.webp" alt="" width="96" height="96" style="object-fit:contain;float:right;margin-left:12px"><p>Business Hub Fiji</p><h1>Divine Chariot Online Taxi</h1><p>Taxi base dispatch preview · Sample fleet</p><p><a href="/market.html" style="color:inherit">Back to the Business Hub mall</a></p></header>
+<main>
+<p class="panel">Try a sample ride. Requests and payment confirmations stay in this browser.</p>
+<nav aria-label="Tracker views"><button id="customerTab" aria-pressed="true">Customer view</button> <button id="officeTab" aria-pressed="false">Base office demo</button> <a href="#j-hustle">J Hustle Connection</a></nav>
+<section id="customer" class="panel"><h2>Find a taxi within 10 km</h2><label><input type="checkbox" id="districtOnly"> Search only in the selected district</label><label for="area">Pickup district / area</label><select id="area"><option>Lautoka</option><option>Nadi</option><option>Suva</option><option>Other area</option></select><p><button id="nearby">Use my location</button> <button id="samplePickup">Try sample pickup</button></p><p id="pickupNote" role="status">Choose a district. Location is used only in this tab to rank bases by straight-line distance.</p><p id="rideStatus" role="status"></p><section id="farePayment" hidden><h3>Choose how to pay your taxi fare</h3><p id="farePayee"></p><button type="button" id="cashFare">Cash</button> <button type="button" id="qrFare">M‑PAiSA QR</button><button type="button" id="paidNotice">I’ve paid — notify operator</button><p id="fareNote" role="status"></p><img id="fareQR" hidden width="220" alt="Operator M‑PAiSA payment QR preview"><p>Trial only. Use a sample QR and do not send money from this preview.</p></section><form id="pin"><label>Pickup pin coordinates <input name="coords" placeholder="Latitude, longitude" required maxlength="60"></label><button>Set pickup pin</button></form><label for="dropOff">Drop-off point (required)</label><input id="dropOff" type="text" placeholder="e.g. Lautoka Market, Lautoka" maxlength="160" autocomplete="off"><p>Enter a destination and town, or paste latitude and longitude.</p><p id="summary" role="status"></p><div id="results"></div><button id="showMore" type="button" hidden>Show more bases</button></section>
+<section id="office" class="panel" hidden><h2>Base office</h2><nav aria-label="Base office sections"><a href="#dispatchPanel">Dispatch</a> · <a href="#fleet">Fleet</a> · <a href="#operatorPanel">Registration</a> · <a href="#qrPanel">Fare QR</a></nav><article id="dispatchPanel"><h3>Dispatch queue</h3><p id="queueHint">New test rides and payment notices appear here.</p><div id="jobs"></div></article><p>A taxi appears as available only when dispatch marks it available and its sample location is recent.</p><article><h3>Phone GPS trial · Lautoka</h3><p>Stationary test. Exact coordinates stay in this tab.</p><button id="gpsStart">Start GPS test</button> <button id="gpsStop" disabled>End GPS test</button><p id="gpsNote" role="status">GPS test is off.</p></article><article><h3>Register a test taxi base</h3><form id="newBase"><label>Base name <input name="baseName" required maxlength="60"></label><label>District <select name="district"><option>Lautoka</option><option>Nadi</option><option>Suva</option></select></label><label>Latitude <input name="lat" type="number" step="any" min="-90" max="90" required></label><label>Longitude <input name="lng" type="number" step="any" min="-180" max="180" required></label><label>Base hours <input name="hours" placeholder="e.g. 24/7" maxlength="40" required></label><button>Add test base</button></form><p id="baseNote" role="status">Test entries stay in this tab.</p></article><article id="operatorPanel"><h3>Operator and driver registration</h3><p><strong>Operator subscription:</strong> Taxi bases only: pay the FJD 100 one-time setup fee first. The first seven days of subscription are free from activation after setup payment. Then pay FJD 20 per month for the first three paid months and FJD 50 per month from the fourth paid month. Independent operators: first 10 completed rides free of Business Hub fees, then the FJD 100 setup fee, followed by a monthly subscription. The monthly price is pending. This preview does not collect subscription payments.</p><p>Fiji is the first market. Use fictional details in this preview.</p><form id="operator"><label>Operator type <select name="kind"><option>Taxi base</option><option>Private vehicle operator</option></select></label><label>Operator or base name <input name="base" required maxlength="80"></label><label>Driver profile name <input name="driver" required maxlength="80"></label><label>Vehicle plate <input name="plate" required maxlength="20"></label><label>Sample driver licence reference <input name="licence" required maxlength="40"></label><label>Sample passenger-service permit reference <input name="permit" required maxlength="40"></label><button>Queue for Business Hub review (demo)</button></form><p id="review" role="status"></p></article><article id="qrPanel"><h3>Operator fare QR (demo)</h3><form id="qrSetup"><label>Taxi base or independent operator <select name="base" id="qrBase"></select></label><label>Test payee name <input name="payee" required maxlength="80"></label><label>Sample QR image (PNG or JPEG) <input name="qr" type="file" accept="image/png,image/jpeg" required></label><button>Save test QR</button> <button id="removeQR" type="button">Remove selected base QR</button></form><p id="qrFeedback" role="status">Use a sample image. Images stay in this tab.</p></article><div id="fleet"></div></section>
+<details class="panel" id="fareEstimator"><summary>Taxi fare estimator · Lautoka daytime demo</summary>
+<p>Estimate using passenger-trip distance in whole metres. Example: FJD 2.00 start fare plus FJD 0.14 per completed 100 m. Waiting and special rates are excluded. This is a demo, not a certified taxi meter.</p>
+<form id="fareCalculator"><label>Passenger trip distance (metres) <input id="fareMetres" type="number" min="0" max="1000000" step="1" value="0" required></label><button type="submit">Calculate fare</button> <button type="button" id="addMetres">Simulate +100 m</button> <button type="reset">Reset</button></form>
+<p id="fareEstimate" role="status"></p></details>
+<section id="j-hustle" class="panel" hidden aria-labelledby="jhTitle">
+<h2 id="jhTitle">J Hustle Connection</h2>
+<p>Independent vehicle operator registration · Fiji trial</p>
+<h3>Operator fees</h3>
+<ol><li><strong>First 10 completed rides free of Business Hub fees.</strong> Passengers still pay their normal fares.</li><li><strong>FJD 100</strong> one-time setup fee after the 10th completed ride.</li><li><strong>Monthly subscription</strong> follows. Price pending.</li></ol>
+<p>Passengers pay the operator directly by cash or the operator’s own M‑PAiSA QR. Platform fees are separate. This trial does not collect payments.</p>
+<form id="jhForm"><label>Operator name <input name="name" required maxlength="80"></label><label>Pickup area or town <input name="area" required maxlength="60"></label><label>Sample vehicle plate <input name="plate" required maxlength="20"></label><label>Sample driver licence reference <input name="licence" required maxlength="40"></label><label>Sample passenger-service permit reference <input name="permit" required maxlength="40"></label><button type="submit">Submit trial application</button></form>
+<p id="jhStatus" role="status">Use fictional details. Submissions stay in this tab and require review before any live activation.</p>
+<p><a href="#customer">Return to rider view</a></p>
+</section>
+</main>
+<script>
+const vehicles = [
+  { id:'IND-01', area:'Lautoka', base:'Lautoka sample independent operator', kind:'Independent operator', hours:'Hours vary', status:'Available', location:'Sample location only' },
+  { id:'LT-01', area:'Lautoka', base:'Lautoka sample base', hours:'24/7', status:'Available', location:'Sample point near Lautoka Wharf' },
+  { id:'LT-02', area:'Lautoka', base:'Lautoka sample base', hours:'24/7', status:'On a trip', location:'Sample point near Marine Drive' },
+  { id:'ND-01', area:'Nadi', base:'Nadi sample base', hours:'24/7', status:'Off duty', location:'Sample point near Namaka' }
+];
+const extraAreas = {
+  Lautoka:['Market','Waterfront','Vitogo','Lovu'],
+  Nadi:['Town','Namaka','Martintar','Votualevu'],
+  Suva:['City','Samabula','Flagstaff','Laucala Bay']
+};
+for (const [area, names] of Object.entries(extraAreas)) {
+  names.forEach((name, index) => vehicles.push({
+    id: area.slice(0,2).toUpperCase() + '-D' + (index + 1),
+    area, base: name + ' sample base', hours: index < 2 ? '24/7' : 'Hours vary',
+    status: index < 3 ? 'Available' : 'On a trip', location: 'Sample point near ' + name
+  }));
+}
+for (const vehicle of vehicles) vehicle.updated = Date.now();
+let visibleLimit = 4;
+let pickup = null;
+let pickupVersion = 0;
+const markets = {
+  FJ: {locale:'en-FJ',timeZone:'Pacific/Fiji',dialCode:'+679',
+    districts:{Lautoka:[-17.616,177.451],Nadi:[-17.800,177.418],Suva:[-18.142,178.425]}}
+};
+const market = markets.FJ;
+const districtCenters = market.districts;
+const basePoints = new Map();
+const testRequests = [];
+for (const vehicle of vehicles) {
+  if (basePoints.has(vehicle.base)) continue;
+  const [lat,lng] = districtCenters[vehicle.area];
+  const offset = (basePoints.size % 5) * 0.006;
+  basePoints.set(vehicle.base,[lat + offset,lng - offset]);
+}
+function distanceKm(point) {
+  if (!pickup || !point) return Infinity;
+  const rad = n => n * Math.PI / 180;
+  const [lat,lng] = point;
+  const a = Math.sin(rad(lat-pickup[0])/2)**2 +
+    Math.cos(rad(lat))*Math.cos(rad(pickup[0]))*Math.sin(rad(lng-pickup[1])/2)**2;
+  return 12742 * Math.asin(Math.sqrt(Math.min(1,a)));
+}
+function setPickup(point, note) {
+  pickupVersion++;
+  pickup = point;
+  visibleLimit = 4;
+  get('pickupNote').textContent = note;
+  renderCustomer();
+}
+const pilot = {id:'PILOT-01', area:'Lautoka', base:'Phone GPS pilot', hours:'Trial only', status:'Off duty', updated:0};
+let watch = null;
+let generation = 0;
+const get = id => document.getElementById(id);
+function add(parent, tag, text) {
+  const element = document.createElement(tag);
+  element.textContent = text;
+  parent.append(element);
+  return element;
+}
+function current(vehicle) {
+  return Date.now() - vehicle.updated < 120000;
+}
+const riderRadiusKm = 10;
+function riderDistance(vehicle) {
+  return distanceKm(vehicle.point || basePoints.get(vehicle.base));
+}
+function canTakePickup(vehicle, localOnly, area) {
+  return vehicle.status === 'Available' && current(vehicle) &&
+    (!localOnly || vehicle.area === area) && riderDistance(vehicle) <= riderRadiusKm;
+}
+function renderCustomer() {
+  const results = get('results');
+  results.replaceChildren();
+  if (!pickup) {
+    get('summary').textContent = 'Set a pickup point to search for taxis within 10 km.';
+    get('showMore').hidden = true;
+    return;
+  }
+  const area = get('area').value;
+  const localOnly = get('districtOnly').checked;
+  const matching = (watch === null ? vehicles : [...vehicles, pilot])
+    .filter(vehicle => canTakePickup(vehicle, localOnly, area));
+  const bases = new Map();
+  for (const vehicle of matching) {
+    if (!bases.has(vehicle.base)) bases.set(vehicle.base, []);
+    bases.get(vehicle.base).push(vehicle);
+  }
+  const ranked = Array.from(bases, ([base, fleet]) => ({
+    base, fleet, available: fleet, km: Math.min(...fleet.map(riderDistance))
+  })).sort((a,b) => a.km - b.km || a.base.localeCompare(b.base));
+  const shown = ranked.slice(0, visibleLimit);
+  const availableCount = ranked.reduce((sum, item) => sum + item.available.length, 0);
+  get('summary').textContent = ranked.length
+    ? availableCount + ' available test taxis within 10 km · Showing ' + shown.length + ' of ' + ranked.length + ' bases'
+    : 'No available test taxis within 10 km' + (localOnly ? ' in this district.' : '.');
+  get('showMore').hidden = shown.length >= ranked.length;
+  for (const {base, fleet, available, km} of shown) {
+    const card = add(results, 'article', '');
+    add(card, 'h3', base);
+    add(card, 'small', fleet[0].area + ' · ' + (fleet[0].kind || 'Taxi base'));
+    add(card,'p',km.toFixed(1) + ' km straight-line · ' + (fleet[0] === pilot ? 'phone GPS trial' : 'sample vehicle position'));
+    add(card, 'p', 'Base hours: ' + fleet[0].hours);
+    const point = basePoints.get(base);
+    if (point) {
+      const link = add(card,'a','Directions to sample base');
+      link.href = 'https://www.google.com/maps/dir/?' + new URLSearchParams({
+        api:'1',destination:point.join(','),travelmode:'driving'
+      });
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      const request = add(card,'button','Send test request to base');
+      request.disabled = !get('dropOff').value.trim() || !available.some(v => v !== pilot) || !pickup || testRequests.some(job => job.status === 'Pending' || job.status === 'Accepted' || (job.status === 'Completed' && job.paymentStatus !== 'Confirmed'));
+      request.onclick = () => {
+        const destination = get('dropOff').value.trim();
+        if (!destination || !pickup || !available.some(vehicle => canTakePickup(vehicle, localOnly, area))) return;
+        testRequests.push({base, point:[...pickup], destination, eligibleIds:available.filter(v=>v !== pilot).map(v=>v.id), status:'Pending'});
+        renderJobs();
+        renderCustomer();
+      };
+    }
+    const stale = fleet.some(vehicle => vehicle.status === 'Available' && !current(vehicle));
+    add(card, 'p', available.length ? available.length + (fleet[0] === pilot ? ' pilot taxi available' : ' sample taxi available') + (available.length === 1 ? '' : 's') : stale ? 'Availability expired · Call base to confirm' : 'No taxis currently marked available').className = 'tag';
+    add(card, 'small', 'Last location update: ' + (fleet.some(v => v.updated) ? new Date(Math.max(...fleet.map(vehicle => vehicle.updated))).toLocaleTimeString(market.locale, {timeZone:market.timeZone}) + ' Fiji time' : 'Waiting for GPS'));
+  }
+
+}
+function showOffice(open) {
+  get('j-hustle').hidden = true;
+  get('office').hidden = !open;
+  get('customer').hidden = open;
+  get('officeTab').setAttribute('aria-pressed', String(open));
+  get('customerTab').setAttribute('aria-pressed', String(!open));
+  if (!open) renderCustomer();
+}
+function addOfficeVehicle(vehicle) {
+  const card = add(get('fleet'), 'article', '');
+  add(card, 'h3', vehicle.id + ' · ' + vehicle.base + ' · ' + vehicle.area);
+  add(card, 'p', vehicle.location);
+  const label = add(card, 'label', 'Dispatch status ');
+  const select = add(label, 'select', '');
+  for (const status of ['Available', 'On a trip', 'Off duty']) {
+    const option = add(select, 'option', status);
+    option.selected = vehicle.status === status;
+  }
+  select.addEventListener('change', () => {
+    if (testRequests.some(job => job.vehicleId === vehicle.id &&
+        (job.status === 'Accepted' || (job.status === 'Completed' && job.paymentStatus !== 'Confirmed')))) {
+      select.value = vehicle.status;
+      return;
+    }
+    vehicle.status = select.value;
+    renderCustomer();
+  });
+  const refresh = add(card, 'button', 'Simulate GPS update');
+  const expire = add(card, 'button', 'Simulate GPS timeout');
+  const status = add(card, 'small', vehicle.updated ? 'Sample location is current' : 'Waiting for a sample GPS update');
+  refresh.onclick = () => { vehicle.updated = Date.now(); status.textContent = 'Sample location refreshed'; renderCustomer(); };
+  expire.onclick = () => { vehicle.updated = Date.now() - 120000; status.textContent = 'Sample location expired'; renderCustomer(); };
+}
+vehicles.forEach(addOfficeVehicle);
+const operatorQR = new Map();
+function syncQRBases() {
+  const select = get('qrBase');
+  const previous = select.value;
+  select.replaceChildren();
+  for (const name of new Set(vehicles.map(vehicle => vehicle.base))) {
+    const option = add(select,'option',name);
+    option.value = name;
+  }
+  if ([...select.options].some(option => option.value === previous)) select.value = previous;
+}
+function renderFareQR(job) {
+  const completed = job?.status === 'Completed';
+  const payment = completed ? operatorQR.get(job.base) : null;
+  get('farePayment').hidden = !completed;
+  get('fareQR').hidden = !payment || job.fareMethod !== 'qr';
+  get('fareQR').removeAttribute('src');
+  if (!completed) return;
+  get('farePayee').textContent = payment ? job.base + ' · QR payee: ' + payment.payee : job.base;
+  if (!payment && job.fareMethod === 'qr' && !job.paymentStatus) job.fareMethod = null;
+  const reported = Boolean(job.paymentStatus);
+  get('cashFare').disabled = reported;
+  get('qrFare').disabled = !payment || reported;
+  get('paidNotice').disabled = !job.fareMethod || reported;
+  if (reported) {
+    get('fareQR').hidden = true;
+    get('fareNote').textContent = job.paymentStatus === 'Confirmed' ? 'Payment confirmed by the operator (trial).' : 'Payment reported. Waiting for the operator to confirm receipt.';
+    return;
+  }
+  get('cashFare').setAttribute('aria-pressed', String(job.fareMethod === 'cash'));
+  get('qrFare').setAttribute('aria-pressed', String(job.fareMethod === 'qr'));
+  if (payment && job.fareMethod === 'qr') get('fareQR').src = payment.url;
+  get('fareNote').textContent = job.fareMethod === 'cash'
+    ? 'Cash selected. Pay the driver directly. Payment has not been confirmed.'
+    : job.fareMethod === 'qr'
+      ? 'The operator’s sample QR is shown below. Payment has not been confirmed.'
+      : payment ? 'Choose cash or the operator’s M‑PAiSA QR.' : 'This operator has no QR on file. Cash is available.';
+}
+function selectFare(method) {
+  const job = testRequests.at(-1);
+  if (job?.status !== 'Completed' || job.paymentStatus || (method === 'qr' && !operatorQR.has(job.base))) return;
+  job.fareMethod = method;
+  renderFareQR(job);
+}
+get('cashFare').onclick = () => selectFare('cash');
+get('qrFare').onclick = () => selectFare('qr');
+get('paidNotice').onclick = () => {
+  const job = testRequests.at(-1);
+  if (job?.status !== 'Completed' || !job.fareMethod || job.paymentStatus) return;
+  job.paymentStatus = 'Reported';
+  renderJobs();
+};
+syncQRBases();
+get('qrSetup').onsubmit = event => {
+  event.preventDefault();
+  const data = new FormData(event.currentTarget);
+  const base = data.get('base'), payee = String(data.get('payee')).trim(), image = data.get('qr');
+  if (!vehicles.some(v => v.base === base) || !payee || !image?.size || image.size > 2000000 ||
+      !['image/png','image/jpeg'].includes(image.type)) {
+    get('qrFeedback').textContent = 'Enter a payee name and choose a PNG or JPEG under 2 MB.';
+    return;
+  }
+  const previous = operatorQR.get(base);
+  if (previous) URL.revokeObjectURL(previous.url);
+  operatorQR.set(base,{payee,url:URL.createObjectURL(image)});
+  get('qrFeedback').textContent = 'Sample QR saved for ' + base + '.';
+  renderJobs();
+};
+get('removeQR').onclick = () => {
+  const base = get('qrBase').value, previous = operatorQR.get(base);
+  if (!previous) return;
+  URL.revokeObjectURL(previous.url);
+  operatorQR.delete(base);
+  get('qrFeedback').textContent = 'Sample QR removed for ' + base + '.';
+  renderJobs();
+};
+function renderJobs() {
+  const jobs = get('jobs');
+  jobs.replaceChildren();
+  const latest = testRequests.at(-1);
+  renderFareQR(latest);
+  get('rideStatus').textContent = latest ? latest.status + ' · ' + latest.base + ' · Drop-off: ' + latest.destination + ' · Trial request' : '';
+  for (const job of testRequests) {
+    const row = add(jobs,'article','');
+    add(row,'p',job.base + ' · ' + job.status);
+    add(row,'p','Pickup pin: ' + job.point.join(', ') + ' · Drop-off: ' + job.destination);
+    if (job.status === 'Pending') {
+      const accept = add(row,'button','Accept pickup');
+      accept.onclick = () => {
+        const car = vehicles.find(v => job.eligibleIds.includes(v.id) && v.base === job.base && v.status === 'Available' && current(v));
+        if (!car) { accept.disabled = true; add(row,'p','No available vehicle. Decline this request.'); return; }
+        car.status = 'On a trip';
+        job.vehicleId = car.id;
+        job.status = 'Accepted';
+        renderJobs(); renderCustomer();
+      };
+      const decline = add(row,'button','Decline');
+      decline.onclick = () => { job.status = 'Declined'; renderJobs(); renderCustomer(); };
+    }
+    if (job.status === 'Completed' && job.paymentStatus === 'Reported') {
+      add(row,'p','Passenger reported payment by ' + (job.fareMethod === 'cash' ? 'cash' : 'M‑PAiSA QR') + '. Check receipt before confirming.');
+      const confirm = add(row,'button','Confirm payment and release taxi');
+      confirm.onclick = () => {
+        if (job.paymentStatus !== 'Reported') return;
+        job.paymentStatus = 'Confirmed';
+        const car = vehicles.find(v => v.id === job.vehicleId);
+        if (car) car.status = 'Available';
+        renderJobs(); renderCustomer();
+      };
+    }
+    if (job.paymentStatus === 'Confirmed') add(row,'p','Payment confirmed · Taxi released.');
+    if (job.status === 'Accepted') {
+      const map = add(row,'a','Google Maps directions to passenger pickup');
+      map.href = 'https://www.google.com/maps/dir/?' + new URLSearchParams({api:'1',destination:job.point.join(','),travelmode:'driving'});
+      map.target = '_blank'; map.rel = 'noopener noreferrer';
+      const route = add(row,'a','Google Maps route from pickup to drop-off');
+      route.href = 'https://www.google.com/maps/dir/?' + new URLSearchParams({
+        api:'1', origin:job.point.join(','), destination:job.destination, travelmode:'driving'
+      });
+      route.target = '_blank'; route.rel = 'noopener noreferrer';
+      const done = add(row,'button','Complete trial pickup');
+      done.onclick = () => { job.status = 'Completed'; renderJobs(); renderCustomer(); };
+    }
+  }
+}
+get('operator').onsubmit = event => {
+  event.preventDefault();
+  const values = new FormData(event.currentTarget);
+  if (Array.from(values.values()).some(value => !String(value).trim())) return;
+  get('review').textContent = values.get('base') + ' · ' + values.get('kind') + ' · Pending review (demo).';
+  event.currentTarget.reset();
+};
+get('pin').onsubmit = event => {
+  event.preventDefault();
+  const raw = new FormData(event.currentTarget).get('coords').split(',').map(x=>x.trim());
+  const point = raw.map(Number);
+  if (raw.length !== 2 || raw.some(x=>!x) || !point.every(Number.isFinite) || Math.abs(point[0])>90 || Math.abs(point[1])>180) {
+    get('pickupNote').textContent = 'Enter valid latitude and longitude separated by a comma.'; return;
+  }
+  setPickup(point,'Pickup pin set. Choose an available base to request the pickup.');
+};
+function stopGPS(note) {
+  generation++;
+  if (watch !== null) navigator.geolocation.clearWatch(watch);
+  watch = null;
+  pilot.updated = 0;
+  delete pilot.point;
+  pilot.status = 'Off duty';
+  get('gpsNote').textContent = note;
+  get('gpsStart').disabled = false;
+  get('gpsStop').disabled = true;
+  renderCustomer();
+}
+get('gpsStart').onclick = () => {
+  if (!window.isSecureContext || !navigator.geolocation) {
+    get('gpsNote').textContent = 'This browser needs a secure page and location access. Use the sample fleet for this preview.';
+    return;
+  }
+  const attempt = ++generation;
+  get('gpsStart').disabled = true;
+  get('gpsStop').disabled = false;
+  get('gpsNote').textContent = 'Waiting for a phone location…';
+  try {
+    watch = navigator.geolocation.watchPosition(position => {
+      if (attempt !== generation || watch === null) return;
+      const measured = position.timestamp;
+      if (!Number.isFinite(measured) || measured > Date.now() || Date.now() - measured >= 120000) return;
+      pilot.updated = measured;
+      pilot.status = 'Available';
+      const {latitude, longitude, accuracy} = position.coords;
+      pilot.point = [latitude, longitude];
+      get('gpsNote').textContent = 'Pilot available · ' + latitude.toFixed(5) + ', ' + longitude.toFixed(5) +
+        ' · Accuracy about ' + Math.round(accuracy) + ' m';
+      renderCustomer();
+    }, error => {
+      if (attempt === generation) stopGPS(error.code === 1 ? 'Location permission denied.' : 'Location unavailable. Try again outdoors.');
+    }, {enableHighAccuracy:true, maximumAge:0, timeout:20000});
+    renderCustomer();
+  } catch {
+    stopGPS('Location is unavailable in this browser.');
+  }
+};
+get('gpsStop').onclick = () => stopGPS('GPS test ended. Location cleared.');
+window.addEventListener('pagehide', () => { if (watch !== null) stopGPS('GPS test ended.'); });
+get('dropOff').addEventListener('input',renderCustomer);
+get('districtOnly').onchange = () => { visibleLimit = 4; renderCustomer(); };
+get('area').addEventListener('change', () => setPickup(null,'District changed. Choose a pickup location to rank bases by distance.'));
+get('samplePickup').onclick = () => {
+  const point = districtCenters[get('area').value];
+  if (!point) {
+    get('pickupNote').textContent = 'Choose Lautoka, Nadi or Suva for a sample pickup, or set your own pickup point.';
+    return;
+  }
+  setPickup(point,'Using a sample pickup. Available test taxis within 10 km are listed nearest first.');
+};
+get('nearby').onclick = () => {
+  if (!window.isSecureContext || !navigator.geolocation) {
+    setPickup(null,'Location access is unavailable here. Try the sample pickup.');
+    return;
+  }
+  const version = ++pickupVersion;
+  get('pickupNote').textContent = 'Finding your pickup location…';
+  navigator.geolocation.getCurrentPosition(
+    p => { if (version === pickupVersion) setPickup([p.coords.latitude,p.coords.longitude],'Available test taxis within 10 km are listed nearest first.'); },
+    () => { if (version === pickupVersion) setPickup(null,'Could not get your location. Try the sample pickup.'); },
+    {timeout:12000,maximumAge:0}
+  );
+};
+get('newBase').onsubmit = event => {
+  event.preventDefault();
+  const data = new FormData(event.currentTarget);
+  const base = String(data.get('baseName')).trim();
+  const hours = String(data.get('hours')).trim();
+  const area = data.get('district');
+  const lat = Number(data.get('lat'));
+  const lng = Number(data.get('lng'));
+  if (!base || !hours || !districtCenters[area] || basePoints.has(base) || base === pilot.base ||
+      !Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat)>90 || Math.abs(lng)>180) {
+    get('baseNote').textContent = 'Enter a unique base name, operating hours and valid coordinates.';
+    return;
+  }
+  basePoints.set(base,[lat,lng]);
+  const vehicle = {id:'TEST-'+(vehicles.length+1),base,area,hours,status:'Off duty',updated:0,location:'Test dispatch only'};
+  vehicles.push(vehicle);
+  addOfficeVehicle(vehicle);
+  syncQRBases();
+  get('baseNote').textContent = base + ' added. Refresh its sample GPS and mark it Available to test dispatch.';
+  event.currentTarget.reset();
+  renderCustomer();
+};
+get('showMore').onclick = () => { visibleLimit += 4; renderCustomer(); };
+function loadView() {
+  if (window.location.hash === '#j-hustle') {
+    get('customer').hidden = true;
+    get('office').hidden = true;
+    get('j-hustle').hidden = false;
+    get('customerTab').setAttribute('aria-pressed','false');
+    get('officeTab').setAttribute('aria-pressed','false');
+  } else if (window.location.hash === '#customer') showOffice(false);
+  else if (window.location.hash === '#office') showOffice(true);
+}
+get('customerTab').onclick = () => { window.location.hash = 'customer'; showOffice(false); };
+get('officeTab').onclick = () => { window.location.hash = 'office'; showOffice(true); };
+window.addEventListener('hashchange',loadView);
+get('jhForm').onsubmit = event => {
+  event.preventDefault();
+  const fields = new FormData(event.currentTarget);
+  if (['name','area','plate','licence','permit'].some(key => !String(fields.get(key) || '').trim())) {
+    get('jhStatus').textContent = 'Fill in each field with fictional trial details.';
+    return;
+  }
+  get('jhStatus').textContent = 'Trial application recorded for ' + String(fields.get('name')).trim() + ' · Pending review. No payment taken.';
+  event.currentTarget.reset();
+};
+function estimateFare(metres) {
+  return { cents: 200 + Math.floor(metres / 100) * 14, next: 100 - metres % 100 };
+}
+function showEstimate() {
+  const field = get('fareMetres');
+  const metres = Number(field.value);
+  if (!field.value.trim() || !Number.isInteger(metres) || metres < 0 || metres > 1000000) {
+    get('fareEstimate').textContent = 'Enter a valid distance in whole metres.';
+    return;
+  }
+  const {cents,next} = estimateFare(metres);
+  get('fareEstimate').textContent = metres.toLocaleString() + ' m travelled · Estimated FJD ' +
+    (cents / 100).toFixed(2) + ' · Next FJD 0.14 step in ' + next + ' m.';
+}
+get('fareCalculator').onsubmit = event => { event.preventDefault(); showEstimate(); };
+get('fareCalculator').onreset = event => { event.preventDefault(); get('fareMetres').value = '0'; showEstimate(); };
+get('addMetres').onclick = () => {
+  const field = get('fareMetres');
+  if (!field.checkValidity() || Number(field.value) > 999900) return;
+  field.value = String(Number(field.value) + 100);
+  showEstimate();
+};
+showEstimate();
+loadView();
+renderCustomer();
+setInterval(renderCustomer, 15000);
+</script></html>
